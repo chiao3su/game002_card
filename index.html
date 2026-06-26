@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>縣市大挑戰 · 治理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#d4af37; --gold-bright:#f0d175; --gold-deep:#9a7322; --gold-soft:rgba(212,175,55,.4);
+    --ink:#0e0a07; --wood:#241a12; --wood2:#3a2a1c;
+    --parch:#f1e3c2; --ivory:#f6ead0; --red:#9b2520; --red-bright:#c0392b;
+    --cw:80px; --ch:118px; --off:31px;
+  }
+  @media(max-width:680px){:root{--cw:64px; --ch:96px; --off:26px;}}
+  @media(max-width:480px){:root{--cw:51px; --ch:78px; --off:22px;}}
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; min-height:100vh; color:var(--ivory); user-select:none;
+    font-family:"Noto Serif TC",serif;
+    background:
+      radial-gradient(ellipse 70% 50% at 50% -5%, rgba(212,175,55,.18), transparent 60%),
+      radial-gradient(ellipse at 50% 30%, #3a2a1c 0%, #1b130d 55%, #0c0805 100%);
+    background-attachment:fixed; position:relative; overflow-x:hidden;
+  }
+  /* 巨大令牌浮水印 */
+  body::before{
+    content:"地"; position:fixed; top:50%; left:50%; transform:translate(-50%,-46%);
+    font-family:"Noto Serif TC",serif; font-weight:900; font-size:min(70vh,560px);
+    color:rgba(212,175,55,.045); z-index:0; pointer-events:none;
+  }
+  /* 金色放射光 */
+  .rays{
+    position:fixed; top:-220px; left:50%; transform:translateX(-50%);
+    width:860px; height:860px; border-radius:50%; z-index:0; pointer-events:none; opacity:.5;
+    background:repeating-conic-gradient(from 0deg, rgba(212,175,55,.14) 0deg 2.5deg, transparent 2.5deg 9deg);
+    -webkit-mask:radial-gradient(circle,#000 22%,transparent 58%);
+            mask:radial-gradient(circle,#000 22%,transparent 58%);
+  }
+  .frame-border{
+    position:fixed; inset:8px; border:2px solid var(--gold-soft); border-radius:8px;
+    box-shadow:inset 0 0 0 4px rgba(14,10,7,.5), inset 0 0 0 5px rgba(212,175,55,.25), inset 0 0 40px rgba(0,0,0,.55);
+    z-index:1; pointer-events:none;
+  }
+
+  header{position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between;
+    gap:14px; flex-wrap:wrap; padding:16px 28px 8px;}
+  h1{
+    margin:0; font-family:"Noto Serif TC",serif; font-weight:900; font-size:30px; letter-spacing:6px;
+    background:linear-gradient(#fdf0c0,#e7c25a 45%,#b9831f);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 2px 0 rgba(0,0,0,.4); display:flex; align-items:center; gap:12px;
+    filter:drop-shadow(0 1px 1px rgba(0,0,0,.6));
+  }
+  h1::before,h1::after{content:"❖"; -webkit-text-fill-color:#d4af37; color:#d4af37; font-size:18px; filter:none; text-shadow:0 1px 2px #000;}
+  .stats{display:flex; gap:20px; font-size:11px; color:#cbb98f; letter-spacing:2px;}
+  .stats b{display:block; font-size:18px; color:var(--gold-bright); font-family:"Cinzel",serif;}
+  .btns{display:flex; gap:9px;}
+  button{
+    font-family:"Noto Serif TC",serif; cursor:pointer; font-weight:700; letter-spacing:2px;
+    border:1.5px solid var(--gold); border-radius:5px; padding:8px 16px; font-size:14px; color:#2a1a08;
+    background:linear-gradient(#f3d781,#c79a36 55%,#a87c24);
+    box-shadow:0 2px 6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4);
+    transition:.15s;
+  }
+  button:hover{filter:brightness(1.07); transform:translateY(-1px);}
+  button:active{transform:translateY(1px); box-shadow:none;}
+  button:disabled{opacity:.4; cursor:default; filter:grayscale(.5); transform:none;}
+
+  #board{position:relative; z-index:2; max-width:920px; margin:0 auto; padding:6px 16px 70px;}
+  .top-row{display:flex; gap:24px; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; margin:8px 0 28px;}
+  .group{display:flex; gap:12px;}
+  .group-label{font-family:"Cinzel","Noto Serif TC",serif; font-size:12px; letter-spacing:3px;
+    color:#cbb98f; text-align:center; margin-bottom:8px;}
+
+  .slot{
+    width:var(--cw); height:var(--ch); border-radius:8px; position:relative;
+    background:rgba(0,0,0,.32); border:1.5px solid var(--gold-soft);
+    box-shadow:inset 0 0 14px rgba(0,0,0,.6), inset 0 0 0 3px rgba(212,175,55,.12);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .found-empty{font-family:"Noto Serif TC",serif; font-size:16px; letter-spacing:2px;
+    color:var(--gold); writing-mode:vertical-rl; opacity:.75; text-shadow:0 1px 2px #000;}
+  .stock-count{position:absolute; bottom:3px; right:6px; font-family:"Cinzel",serif; font-size:13px;
+    font-weight:700; color:var(--gold-bright); text-shadow:0 1px 2px #000;}
+  .recycle{font-size:26px; color:var(--gold); opacity:.8;}
+  .empty-text{font-family:"Cinzel",serif; font-size:13px; letter-spacing:2px; color:#a8966c; opacity:.7;}
+
+  .tableau{display:flex; gap:12px; justify-content:center;}
+  .col-wrap{position:relative; width:var(--cw); min-height:var(--ch);}
+  .col-wrap .card{position:absolute; left:0;}
+
+  /* 卡牌 — 手遊三國武將卡風 */
+  .card{
+    width:var(--cw); height:var(--ch); border-radius:8px; position:relative; cursor:pointer; overflow:hidden;
+    background:linear-gradient(158deg,#42301f,#2a1d12 60%,#1d130b);
+    border:2px solid var(--gold);
+    box-shadow:0 5px 12px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.5);
+    transition:transform .08s, box-shadow .12s;
+  }
+  .card::before{content:""; position:absolute; inset:3px; border-radius:5px; pointer-events:none;
+    border:1px solid var(--acc,var(--gold)); box-shadow:inset 0 0 0 1px rgba(212,175,55,.55), inset 0 0 14px rgba(0,0,0,.55);}
+  /* 角落鉚釘 */
+  .card::after{content:""; position:absolute; inset:6px; border-radius:4px; pointer-events:none;
+    background:
+      radial-gradient(circle 2px at 4px 4px, var(--gold) 60%, transparent 62%),
+      radial-gradient(circle 2px at calc(100% - 4px) 4px, var(--gold) 60%, transparent 62%),
+      radial-gradient(circle 2px at 4px calc(100% - 4px), var(--gold) 60%, transparent 62%),
+      radial-gradient(circle 2px at calc(100% - 4px) calc(100% - 4px), var(--gold) 60%, transparent 62%);
+  }
+  .card .num{
+    position:absolute; top:5px; left:5px; width:22px; height:22px; border-radius:50%; z-index:2;
+    display:flex; align-items:center; justify-content:center; pointer-events:none;
+    font-family:"Cinzel",serif; font-weight:700; font-size:13px; color:var(--ivory);
+    background:radial-gradient(circle at 40% 35%, color-mix(in srgb,var(--acc) 55%,#fff), var(--acc) 80%);
+    box-shadow:0 1px 3px rgba(0,0,0,.6), inset 0 1px 1px rgba(255,255,255,.35), 0 0 0 1px rgba(212,175,55,.75);
+  }
+  @media(max-width:480px){.card .num{width:18px;height:18px;font-size:11px;}}
+  .card .word{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:0 4px;
+    font-family:"Noto Serif TC",serif; font-weight:900; font-size:27px; letter-spacing:2px;
+    color:var(--ivory); text-align:center; pointer-events:none;
+    text-shadow:0 1px 0 #000, 0 0 10px var(--acc-glow,rgba(212,175,55,.5));
+  }
+  @media(max-width:680px){.card .word{font-size:20px;}}
+  @media(max-width:480px){.card .word{font-size:16px;}}
+  .card .city{
+    position:absolute; bottom:5px; left:5px; right:5px; text-align:center; pointer-events:none; z-index:2;
+    font-family:"Noto Serif TC",serif; font-weight:700; font-size:12px; letter-spacing:4px; color:var(--ivory);
+    background:linear-gradient(var(--acc,#8a6d2f),color-mix(in srgb,var(--acc,#8a6d2f) 70%,#000));
+    padding:2px 0; border-radius:3px; box-shadow:0 1px 3px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2);
+  }
+  @media(max-width:480px){.card .city{font-size:9px; letter-spacing:2px;}}
+
+  /* 牌背 — 令牌 */
+  .card.face-down{background:radial-gradient(circle at 50% 38%,#5a2018,#3a140f 60%,#240b08); border:2px solid var(--gold);}
+  .card.face-down::after{background:none;}
+  .seal{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:"Noto Serif TC",serif; font-weight:900; color:#f0d175; pointer-events:none;
+    font-size:calc(var(--ch)*.30); text-shadow:0 1px 3px #000;}
+  .seal::before{content:""; position:absolute; width:calc(var(--ch)*.42); height:calc(var(--ch)*.42);
+    border-radius:50%; border:2px solid #d4af37; box-shadow:0 0 10px rgba(212,175,55,.4) inset, 0 0 6px rgba(212,175,55,.3);}
+
+  .card.selected{outline:3px solid var(--gold-bright); outline-offset:1px; transform:translateY(-5px);
+    box-shadow:0 12px 22px rgba(0,0,0,.7), 0 0 14px rgba(240,209,117,.5);}
+  .card.hint{box-shadow:0 0 0 3px #46c07a, 0 5px 12px rgba(0,0,0,.6);}
+  .foundation .card{cursor:default;}
+
+  #msg{position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(8,5,3,.7); z-index:50;}
+  #msg .box{
+    background:radial-gradient(circle at 50% 0%,#43301d,#241810); padding:42px 54px; border-radius:12px;
+    text-align:center; color:var(--ivory); border:2px solid var(--gold);
+    box-shadow:0 22px 60px rgba(0,0,0,.7), inset 0 0 0 4px rgba(212,175,55,.25);}
+  #msg h2{font-family:"Noto Serif TC",serif; font-weight:900; font-size:32px; margin:0 0 10px; letter-spacing:4px;
+    background:linear-gradient(#fdf0c0,#e7c25a,#b9831f); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  #msg p{color:#cbb98f; margin:0 0 26px; letter-spacing:1px;}
+  .msg-btns{display:flex; gap:12px; justify-content:center;}
+  .msg-btns button.ghost{background:linear-gradient(#5a4631,#3c2d1c); color:#e7d6ac; border-color:var(--gold-soft);}
+
+  .help{position:fixed; left:0; right:0; bottom:0; z-index:5; text-align:center;
+    padding:6px 14px; line-height:1.5; color:#b6a578; font-size:10px; letter-spacing:.3px;
+    background:linear-gradient(transparent, rgba(12,8,5,.9) 45%);}
+  .help b{color:var(--gold-bright);}
+</style>
+</head>
+<body>
+<div class="rays"></div>
+<div class="frame-border"></div>
+
+<header>
+  <h1>縣市大挑戰</h1>
+  <div class="stats">
+    <div>步數<b id="moves">0</b></div>
+    <div>時間<b id="time">0:00</b></div>
+    <div>治理區<b id="done">0 / 24</b></div>
+  </div>
+  <div class="btns">
+    <button id="autoBtn" onclick="autoComplete()">自動完成</button>
+    <button id="undoBtn" onclick="undo()">悔棋</button>
+    <button onclick="toggleHint()">提示</button>
+    <button onclick="newGame()">新局</button>
+  </div>
+</header>
+
+<div id="board">
+  <div class="top-row">
+    <div>
+      <div class="group-label">治理 · 依序完成</div>
+      <div class="group" id="foundations"></div>
+    </div>
+    <div>
+      <div class="group-label">抽牌</div>
+      <div class="group" id="stockArea"></div>
+    </div>
+  </div>
+
+  <div class="tableau" id="tableau"></div>
+
+  <div class="help">
+    點任一張翻開的牌＝從該張起連同下方一起搬，再點目的地放下；雙擊自動歸入治理區。檯面：<b>數字遞減 1</b> 就能接（空欄放任意牌）。治理：每市依 <b>1→N</b> 依序收齊，四市完成即過關。
+  </div>
+</div>
+
+<div id="msg"><div class="box">
+  <h2 id="msgTitle">政通人和</h2>
+  <p id="msgText"></p>
+  <div class="msg-btns" id="msgBtns"></div>
+</div></div>
+
+<script>
+/* ---------- 圖資：北北基桃「真實行政區」完整清單 ---------- */
+const RAW = [
+  {id:"tpe", name:"台北", acc:"#c0392b", words:[
+    "中正","大同","中山","松山","大安","萬華","信義","士林","北投","內湖","南港","文山"]}, // 12
+  {id:"ntp", name:"新北", acc:"#2e8b6b", words:[
+    "板橋","三重","中和","永和","新莊","新店","樹林","鶯歌","三峽","淡水","汐止","瑞芳",
+    "土城","蘆洲","五股","泰山","林口","深坑","石碇","坪林","三芝","石門","八里","平溪",
+    "雙溪","貢寮","金山","萬里","烏來"]}, // 29
+  {id:"kee", name:"基隆", acc:"#2f6f9e", words:[
+    "仁愛","信義","中正","中山","安樂","暖暖","七堵"]}, // 7
+  {id:"tyn", name:"桃園", acc:"#b8862f", words:[
+    "桃園","中壢","平鎮","八德","楊梅","蘆竹","大溪","龍潭","龜山","大園","觀音","新屋","復興"]}, // 13
+  {id:"hsq", name:"新竹", acc:"#7a4f9e", words:[
+    "竹北","竹東","新埔","關西","湖口","新豐","芎林","橫山","北埔","寶山","峨眉","尖石","五峰"]}, // 13
+  {id:"tnn", name:"台南", acc:"#1f9aa6", words:[
+    "中西區","東區","南區","北區","安平","安南","永康","歸仁","新化","左鎮","玉井","楠西","南化",
+    "仁德","關廟","龍崎","官田","麻豆","佳里","西港","七股","將軍","學甲","北門","新營","後壁",
+    "白河","東山","六甲","下營","柳營","鹽水","善化","大內","山上","新市","安定"]}, // 37
+];
+const CAP = 13;          // 每個縣市最多取用的區數（不足者用實際數量，如基隆 7）
+const COLS = 8;
+const PLAY_CITIES = 4;   // 每局隨機抽出幾個縣市來玩
+const POOL = RAW.map(c=>({...c, words:c.words.slice(0, CAP)}));  // 6 市完整牌池
+let CATEGORIES = [];     // 本局實際使用的縣市（newGame 時隨機抽 4）
+let TOTAL = 0;           // 本局總張數
+
+/* ---------- 狀態 ---------- */
+let state, selected, startTime, timer, moves, hintOn=false, history=[], autoRunning=false, stuckShown=false;
+
+function buildDeck(){
+  const deck=[];
+  CATEGORIES.forEach(c=>c.words.forEach((w,i)=>
+    deck.push({id:c.id+"-"+(i+1), cat:c.id, rank:i+1, word:w, faceUp:false})));
+  return deck;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function catOf(id){return CATEGORIES.find(c=>c.id===id);}
+
+function newGame(){
+  document.getElementById("msg").style.display="none";
+  CATEGORIES = shuffle(POOL.slice()).slice(0, PLAY_CITIES);   // 隨機抽 4 市
+  TOTAL = CATEGORIES.reduce((a,c)=>a+c.words.length,0);
+  const deck=shuffle(buildDeck());
+  state={tableau:Array.from({length:COLS},()=>[]), foundation:{}, stock:[], waste:[]};
+  CATEGORIES.forEach(c=>state.foundation[c.id]=0);
+
+  // 開局：階梯式發牌（像標準接龍，第 n 欄發 n 張），最下面翻開、其餘蓋著
+  for(let col=0; col<COLS; col++)
+    for(let k=0; k<=col; k++){ if(!deck.length) break; const card=deck.pop(); card.faceUp=false; state.tableau[col].push(card); }
+  state.tableau.forEach(col=>{ if(col.length) col[col.length-1].faceUp=true; });
+  state.stock=deck;
+
+  selected=null; moves=0; hintOn=false; history=[]; stuckShown=false;
+  startTime=Date.now(); clearInterval(timer); timer=setInterval(updateTime,1000); updateTime();
+  render();
+}
+function updateTime(){const s=Math.floor((Date.now()-startTime)/1000);
+  document.getElementById("time").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+
+/* ---------- 悔棋 ---------- */
+function snapshot(){ history.push({state:JSON.parse(JSON.stringify(state)), moves}); }
+function undo(){
+  if(autoRunning || !history.length) return;
+  const h=history.pop(); state=h.state; moves=h.moves; selected=null; render();
+}
+
+/* ---------- 牌 DOM ---------- */
+function makeBack(){ const b=document.createElement("div"); b.className="card face-down"; b.innerHTML=`<span class="seal">地</span>`; return b; }
+function cardEl(card, ctx){
+  if(!card.faceUp) return makeBack();
+  const el=document.createElement("div"); el.className="card";
+  const c=catOf(card.cat);
+  if(card.id) el.dataset.id=card.id;
+  el.style.setProperty("--acc", c.acc);
+  el.style.setProperty("--acc-glow", c.acc+"88");
+  el.innerHTML=`<span class="num">${card.rank}</span>
+    <span class="word">${card.word}</span>
+    <span class="city">${c.name}</span>`;
+  if(selected && selected.cards && selected.cards.indexOf(card)>=0) el.classList.add("selected");
+  if(hintOn && ctx.movable && state.foundation[card.cat]+1===card.rank) el.classList.add("hint");
+  return el;
+}
+
+/* ---------- 渲染 ---------- */
+function render(){
+  // 封地
+  const fEl=document.getElementById("foundations"); fEl.innerHTML="";
+  CATEGORIES.forEach(c=>{
+    const slot=document.createElement("div"); slot.className="slot foundation"; slot.dataset.cat=c.id;
+    const n=state.foundation[c.id];
+    if(n>0){ slot.appendChild(cardEl({cat:c.id,rank:n,word:c.words[n-1],faceUp:true},{})); }
+    else{ slot.innerHTML=`<span class="found-empty">${c.name}</span>`; }
+    slot.onclick=()=>tryDropTo({zone:"foundation",cat:c.id});
+    fEl.appendChild(slot);
+  });
+
+  // 援兵 + 抽牌
+  const sEl=document.getElementById("stockArea"); sEl.innerHTML="";
+  const stockSlot=document.createElement("div"); stockSlot.className="slot";
+  if(state.stock.length){
+    stockSlot.appendChild(makeBack());
+  }else{ stockSlot.innerHTML=`<span class="recycle">↻</span>`; }
+  stockSlot.onclick=drawStock; sEl.appendChild(stockSlot);
+
+  const wasteSlot=document.createElement("div"); wasteSlot.className="slot";
+  const top=state.waste[state.waste.length-1];
+  if(top){
+    const ce=cardEl(top,{movable:true});
+    ce.onclick=(e)=>{e.stopPropagation(); selectRun({zone:"waste",cards:[top]});};
+    ce.ondblclick=()=>autoFoundation({zone:"waste",cards:[top]});
+    wasteSlot.appendChild(ce);
+  }else{ wasteSlot.innerHTML=`<span class="empty-text">翻牌</span>`; }
+  sEl.appendChild(wasteSlot);
+
+  // 戰場（檯面，疊牌呈現）
+  const tEl=document.getElementById("tableau"); tEl.innerHTML="";
+  const CH=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--ch'));
+  const UP=Math.round(CH*0.30), DOWN=Math.round(CH*0.14);  // 翻開露多、蓋著密疊
+  state.tableau.forEach((col,ci)=>{
+    const wrap=document.createElement("div"); wrap.className="col-wrap";
+    if(col.length===0){
+      const slot=document.createElement("div"); slot.className="slot";
+      slot.innerHTML=`<span class="empty-text">空</span>`;
+      slot.onclick=()=>tryDropTo({zone:"tableau",col:ci}); wrap.appendChild(slot);
+    }
+    let y=0, lastTop=0;
+    col.forEach((card,idx)=>{
+      const isLast=idx===col.length-1;
+      const ce=cardEl(card,{movable:(card.faceUp&&isLast)});
+      lastTop=y; ce.style.top=y+"px"; ce.style.zIndex=idx;
+      y += card.faceUp ? UP : DOWN;
+      if(card.faceUp){
+        const runStart=idx;
+        ce.onclick=(e)=>{e.stopPropagation();
+          if(selected && !(selected.zone==="tableau"&&selected.col===ci)){
+            if(tryDropTo({zone:"tableau",col:ci})) return;
+          }
+          selectRun({zone:"tableau",col:ci,index:runStart,cards:state.tableau[ci].slice(runStart)});
+        };
+        if(isLast) ce.ondblclick=()=>autoFoundation({zone:"tableau",col:ci,index:idx,cards:[card]});
+      }else{
+        ce.onclick=(e)=>{e.stopPropagation(); tryDropTo({zone:"tableau",col:ci});};
+      }
+      wrap.appendChild(ce);
+    });
+    wrap.style.height=(col.length? lastTop+CH : CH)+"px";
+    wrap.onclick=()=>tryDropTo({zone:"tableau",col:ci});
+    tEl.appendChild(wrap);
+  });
+
+  document.getElementById("moves").textContent=moves;
+  document.getElementById("undoBtn").disabled=autoRunning||history.length===0;
+  document.getElementById("autoBtn").disabled=autoRunning||!canAutoComplete();
+  const total=TOTAL;
+  const done=Object.values(state.foundation).reduce((a,b)=>a+b,0);
+  document.getElementById("done").textContent=done+" / "+total;
+  if(done===total){ win(); }
+  else if(!autoRunning){
+    if(!hasMove()){ if(!stuckShown){ stuckShown=true; showStuck(); } }
+    else stuckShown=false;
+  }
+}
+
+/* ---------- 互動 ---------- */
+function drawStock(){
+  if(autoRunning) return;
+  if(state.stock.length){ snapshot(); const c=state.stock.pop(); c.faceUp=true; state.waste.push(c); }
+  else if(state.waste.length){ snapshot(); while(state.waste.length){const c=state.waste.pop(); c.faceUp=false; state.stock.push(c);} }
+  else return;
+  selected=null; render();
+}
+// a 接在 b 下面（b 在上、a 在下）：只看數字，b 必須比 a 大 1（往下遞減）
+function canChain(a, b){ return b.rank===a.rank+1; }
+function selectRun(sel){
+  if(autoRunning) return;
+  if(selected && selected.cards[0]===sel.cards[0]){ selected=null; render(); return; }
+  selected=sel; render();
+}
+function tryDropTo(dest){
+  if(autoRunning || !selected) return false;
+  const cards=selected.cards, head=cards[0]; let ok=false;
+  const snap={state:JSON.parse(JSON.stringify(state)), moves};
+  if(dest.zone==="foundation"){
+    if(cards.length===1 && dest.cat===head.cat && state.foundation[head.cat]+1===head.rank){
+      removeSelected(); state.foundation[head.cat]++; ok=true;
+    }
+  }else if(dest.zone==="tableau"){
+    if(!(selected.zone==="tableau" && selected.col===dest.col)){
+      const col=state.tableau[dest.col], top=col[col.length-1];
+      if(col.length===0 || (top&&top.faceUp&&canChain(head, top))){
+        removeSelected(); cards.forEach(c=>col.push(c)); ok=true;
+      }
+    }
+  }
+  if(ok){ history.push(snap); moves++; selected=null; render(); return true; }
+  return false;
+}
+function removeSelected(){
+  const s=selected;
+  if(s.zone==="waste") state.waste.pop();
+  else if(s.zone==="tableau"){ const col=state.tableau[s.col]; col.splice(s.index); if(col.length) col[col.length-1].faceUp=true; }
+}
+function autoFoundation(sel){
+  selected=sel;
+  if(!tryDropTo({zone:"foundation",cat:sel.cards[0].cat})){ selected=null; render(); }
+}
+
+/* ---------- 自動完成 ---------- */
+// 在複本上只用「曝露的牌 → 封地」貪婪求解，能全收才回 true
+function canAutoComplete(){
+  const s=JSON.parse(JSON.stringify(state));
+  let moved=true;
+  while(moved){
+    moved=false;
+    for(let ci=0;ci<COLS;ci++){
+      const col=s.tableau[ci], c=col[col.length-1];
+      if(c&&c.faceUp&&s.foundation[c.cat]+1===c.rank){ s.foundation[c.cat]++; col.pop(); moved=true; }
+    }
+    const w=s.waste[s.waste.length-1];
+    if(w&&s.foundation[w.cat]+1===w.rank){ s.foundation[w.cat]++; s.waste.pop(); moved=true; }
+  }
+  return Object.values(s.foundation).reduce((a,b)=>a+b,0)===TOTAL;
+}
+function findAutoMove(){
+  for(let ci=0;ci<COLS;ci++){
+    const col=state.tableau[ci], c=col[col.length-1];
+    if(c&&c.faceUp&&state.foundation[c.cat]+1===c.rank) return {zone:"tableau",col:ci,card:c};
+  }
+  const w=state.waste[state.waste.length-1];
+  if(w&&state.foundation[w.cat]+1===w.rank) return {zone:"waste",card:w};
+  return null;
+}
+function autoComplete(){
+  if(autoRunning || !canAutoComplete()) return;
+  autoRunning=true; selected=null; render();
+  stepAuto();
+}
+function stepAuto(){
+  const mv=findAutoMove();
+  if(!mv){ autoRunning=false; render(); return; }
+  const srcEl=document.querySelector(`.card[data-id="${mv.card.id}"]`);
+  const from=srcEl?srcEl.getBoundingClientRect():null;
+  // 執行移動
+  if(mv.zone==="tableau"){ const col=state.tableau[mv.col]; col.pop(); if(col.length) col[col.length-1].faceUp=true; }
+  else state.waste.pop();
+  state.foundation[mv.card.cat]++; moves++;
+  render();
+  const toEl=document.querySelector(`.slot.foundation[data-cat="${mv.card.cat}"]`);
+  const to=toEl?toEl.getBoundingClientRect():null;
+  if(from&&to) flyGhost(mv.card, from, to, ()=>setTimeout(stepAuto,30));
+  else setTimeout(stepAuto,150);
+}
+function flyGhost(card, from, to, cb){
+  const g=cardEl(card,{}); g.classList.remove("selected");
+  g.style.cssText+=`position:fixed;margin:0;z-index:999;pointer-events:none;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;transition:left .26s cubic-bezier(.4,.05,.25,1),top .26s cubic-bezier(.4,.05,.25,1),transform .26s;`;
+  document.body.appendChild(g);
+  requestAnimationFrame(()=>{ g.style.left=to.left+"px"; g.style.top=to.top+"px"; g.style.width=to.width+"px"; g.style.height=to.height+"px"; });
+  setTimeout(()=>{ g.remove(); cb&&cb(); }, 250);
+}
+
+/* ---------- 死局偵測 ---------- */
+function hasMove(){
+  // 1. 檯面：任何合法段 → 底座 或 → 另一欄
+  for(let ci=0; ci<COLS; ci++){
+    const col=state.tableau[ci];
+    for(let idx=0; idx<col.length; idx++){
+      if(!col[idx].faceUp) continue;
+      const head=col[idx], single=(idx===col.length-1);
+      if(single && state.foundation[head.cat]+1===head.rank) return true;
+      for(let dj=0; dj<COLS; dj++){
+        if(dj===ci) continue;
+        const t=state.tableau[dj], top=t[t.length-1];
+        if(t.length===0){ if(idx>0) return true; }          // 搬到空欄能露出底下的牌才算數
+        else if(top.faceUp && canChain(head, top)) return true;
+      }
+    }
+  }
+  // 2. 牌庫 / 翻牌：任一張（都能靠抽牌或循環翻到）能進底座或落到某欄
+  for(const card of [...state.stock, ...state.waste]){
+    if(state.foundation[card.cat]+1===card.rank) return true;
+    for(let dj=0; dj<COLS; dj++){
+      const t=state.tableau[dj], top=t[t.length-1];
+      if(t.length===0) return true;
+      if(top.faceUp && canChain(card, top)) return true;
+    }
+  }
+  return false;
+}
+function showStuck(){
+  document.getElementById("msgTitle").textContent="無路可走";
+  document.getElementById("msgText").textContent="目前已經沒有可行的步了，是否重新開始？";
+  document.getElementById("msgBtns").innerHTML=
+    `<button onclick="newGame()">重新開始</button><button class="ghost" onclick="closeMsg()">關閉</button>`;
+  document.getElementById("msg").style.display="flex";
+}
+function closeMsg(){ document.getElementById("msg").style.display="none"; }
+
+/* ---------- 提示 / 勝利 ---------- */
+function toggleHint(){ hintOn=!hintOn; render(); }
+function win(){
+  clearInterval(timer);
+  const s=Math.floor((Date.now()-startTime)/1000);
+  document.getElementById("msgTitle").textContent="✦ 政通人和 ✦";
+  document.getElementById("msgText").textContent=`北北基桃各區治理完成！共 ${moves} 步，耗時 ${Math.floor(s/60)} 分 ${s%60} 秒。`;
+  document.getElementById("msgBtns").innerHTML=`<button onclick="newGame()">再來一局</button>`;
+  document.getElementById("msg").style.display="flex";
+}
+
+newGame();
+</script>
+</body>
+</html>
